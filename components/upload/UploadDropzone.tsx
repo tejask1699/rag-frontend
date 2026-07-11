@@ -10,7 +10,7 @@ interface UploadDropzoneProps {
   maxSizeMB?: number
 }
 
-const ALLOWED_EXTENSIONS = ['.pdf', '.txt', '.doc', '.docx', '.xlsx', '.md']
+const ALLOWED_EXTENSIONS = ['.pdf', '.txt', '.csv', '.xlsx', '.xls', '.json']
 
 export function UploadDropzone({ onFilesSelected, maxSizeMB = 10 }: UploadDropzoneProps) {
   const [isDragActive, setIsDragActive] = useState(false)

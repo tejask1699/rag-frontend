@@ -64,78 +64,20 @@ const AppContext = createContext<AppContextType | undefined>(undefined)
 const INITIAL_CHATS: ChatThread[] = [
   {
     id: 'chat-1',
-    title: 'Financial Q4 Analysis',
-    createdAt: '2026-07-08',
+    title: 'New Conversation',
+    createdAt: '2026-07-12',
     messages: [
       {
         id: 'm1',
-        content: 'Hi! I have uploaded the Q4 Financial Report. What details would you like me to summarize?',
+        content: 'Hello! I am ready to search your documents. Ask me anything!',
         isUser: false,
         timestamp: '07:30 PM',
-      },
-      {
-        id: 'm2',
-        content: 'Summarize the revenue breakdown and operating margins.',
-        isUser: true,
-        timestamp: '07:32 PM',
-      },
-      {
-        id: 'm3',
-        content: `Based on the **Q4 Financial Report**, here is a summary of the revenue performance and operating margins:\n\n### Revenue Breakdown\n*   **Total Revenue**: $48.2M (up **14% YoY**)\n*   **Software-as-a-Service (SaaS)**: $32.5M (representing **67%** of total, up **22% YoY**)\n*   **Professional Services**: $10.2M (representing **21%** of total)\n*   **Ad-hoc Integrations**: $5.5M (representing **12%** of total)\n\n### Operating Margins\n*   **Gross Margin**: **74.5%** (expanded by **120 bps** due to server infrastructure optimization)\n*   **Operating Income (non-GAAP)**: $9.8M\n*   **Operating Margin**: **20.3%**\n\nThe expansion in SaaS subscriptions remains the key driver of the bottom-line growth, matching our targets for this quarter. Let me know if you want a detailed review of the operational expenses!`,
-        isUser: false,
-        timestamp: '07:33 PM',
-        sources: [
-          {
-            fileName: 'Sample Document.pdf',
-            page: 2,
-            snippet: 'Q4 SaaS Revenue stood at $32.5M, a major contributor to our overall 14% year-over-year revenue expansion which reached $48.2M.',
-            match: 94,
-          },
-          {
-            fileName: 'Sample Document.pdf',
-            page: 5,
-            snippet: 'Gross margin improved to 74.5% versus 73.3% in the same quarter last year, reflecting reduced hosting costs.',
-            match: 89,
-          }
-        ]
       }
     ]
   },
-  {
-    id: 'chat-2',
-    title: 'Legal Agreement Review',
-    createdAt: '2026-07-07',
-    messages: [
-      {
-        id: 'm4',
-        content: 'Hello. I have parsed the NDA document. Ask me about termination terms or liability limits.',
-        isUser: false,
-        timestamp: '03:15 PM',
-      }
-    ]
-  }
 ]
 
-const INITIAL_FILES: FileItem[] = [
-  {
-    id: 'f-1',
-    name: 'Sample Document.pdf',
-    size: 2048576,
-    type: 'application/pdf',
-    uploadDate: '2026-07-08',
-    status: 'completed',
-    progress: 100,
-  },
-  {
-    id: 'f-2',
-    name: 'Product Roadmap.docx',
-    size: 1048576,
-    type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
-    uploadDate: '2026-07-07',
-    status: 'completed',
-    progress: 100,
-  }
-]
+const INITIAL_FILES: FileItem[] = []
 
 export function AppProvider({ children }: { children: React.ReactNode }) {
   const [isSidebarCollapsed, setSidebarCollapsed] = useState(false)

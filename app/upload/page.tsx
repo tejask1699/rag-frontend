@@ -8,63 +8,57 @@ import { UploadProgress } from '@/components/upload/UploadProgress'
 import { UploadedFiles } from '@/components/upload/UploadedFiles'
 import { AnimatedBackground } from '@/components/common/AnimatedBackground'
 import { useApp, FileItem } from '@/lib/app-context'
-import { AlertCircle, HelpCircle, Sparkles } from 'lucide-react'
+import { HelpCircle } from 'lucide-react'
+import { uploadDocument } from '@/lib/api'
 
 export default function UploadPage() {
   const { files, setFiles } = useApp()
   const [activeUploads, setActiveUploads] = useState<FileItem[]>([])
 
-  const handleFilesSelected = (selectedFiles: File[]) => {
-    // 1. Map files to upload item structure
-    const newUploads: FileItem[] = selectedFiles.map(file => ({
-      id: `file-upload-${Date.now()}-${Math.random()}`,
-      name: file.name,
-      size: file.size,
-      type: file.type || 'application/octet-stream',
-      uploadDate: new Date().toISOString().split('T')[0],
-      status: 'uploading',
-      progress: 0
+  const handleFilesSelected = async (selectedFiles: File[]) => {
+    const queuedUploads = selectedFiles.map(file => ({
+      file,
+      item: {
+        id: `file-upload-${Date.now()}-${Math.random()}`,
+        name: file.name,
+        size: file.size,
+        type: file.type || 'application/octet-stream',
+        uploadDate: new Date().toISOString().split('T')[0],
+        status: 'uploading' as const,
+        progress: 0
+      }
     }))
 
-    // Add to active uploads queue
-    setActiveUploads(prev => [...prev, ...newUploads])
+    setActiveUploads(prev => [...prev, ...queuedUploads.map(entry => entry.item)])
 
-    // 2. Simulate progress increments for each uploading file
-    newUploads.forEach(upload => {
-      let currentProgress = 0
-      const interval = setInterval(() => {
-        currentProgress += Math.floor(Math.random() * 15) + 8
-        if (currentProgress >= 100) {
-          currentProgress = 100
-          clearInterval(interval)
+    for (const { file, item: upload } of queuedUploads) {
+      try {
+        setActiveUploads(prev =>
+          prev.map(item => item.id === upload.id ? { ...item, status: 'processing', progress: 100 } : item)
+        )
 
-          // Upgrade active upload status to processing
-          setActiveUploads(prev =>
-            prev.map(item => item.id === upload.id ? { ...item, progress: 100, status: 'processing' } : item)
-          )
+        const response = await uploadDocument(file)
 
-          // Trigger indexing delay simulation
-          setTimeout(() => {
-            // Remove from active uploading queue
-            setActiveUploads(prev => prev.filter(item => item.id !== upload.id))
-
-            // Add the fully indexed file to global context files list
-            const completedItem: FileItem = {
-              ...upload,
-              status: 'completed',
-              progress: 100
-            }
-            setFiles(prev => [completedItem, ...prev])
-          }, 1800)
-
-        } else {
-          // Update progress
-          setActiveUploads(prev =>
-            prev.map(item => item.id === upload.id ? { ...item, progress: currentProgress } : item)
-          )
+        const completedItem: FileItem = {
+          ...upload,
+          name: response.filename,
+          status: 'completed',
+          progress: 100
         }
-      }, 150)
-    })
+
+        setFiles(prev => [completedItem, ...prev])
+      } catch (error) {
+        setActiveUploads(prev =>
+          prev.map(item =>
+            item.id === upload.id ? { ...item, status: 'error', progress: 100 } : item
+          )
+        )
+      } finally {
+        setTimeout(() => {
+          setActiveUploads(prev => prev.filter(item => item.id !== upload.id))
+        }, 1200)
+      }
+    }
   }
 
   const handleDeleteFile = (id: string) => {

@@ -2,13 +2,13 @@
 
 import React, { useRef, useEffect, useState } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
-import { ArrowDown, Sparkles, MessageSquare, AlertCircle } from 'lucide-react'
+import { ArrowDown, Sparkles, AlertCircle } from 'lucide-react'
 import { ChatBubble } from './ChatBubble'
 import { ChatInput } from './ChatInput'
 import { EmptyState } from './EmptyState'
 import { LoadingSpinner } from '../common/LoadingSpinner'
 import { useApp } from '@/lib/app-context'
-import { cn } from '@/lib/utils'
+import { searchDocuments } from '@/lib/api'
 
 export function ChatContainer() {
   const {
@@ -50,102 +50,27 @@ export function ChatContainer() {
     setTimeout(() => scrollToBottom('smooth'), 50)
   }, [messages.length, isAiGenerating])
 
-  // Process mock AI response streaming
-  const handleSendMessage = (text: string, attachedFileId?: string) => {
-    // 1. Add user message
-    addMessageToActiveChat(text, true)
+  const handleSendMessage = async (text: string, _attachedFileId?: string) => {
+    const query = text.trim()
+    if (!query) return
+
+    addMessageToActiveChat(query, true)
     setIsAiGenerating(true)
 
-    // 2. Fetch file info if attached
-    const attachedFile = files.find(f => f.id === attachedFileId)
-
-    // 3. Simulate response generation after a brief "thinking" phase
-    setTimeout(() => {
-      let responseText = ''
-      let mockSources: any[] = []
-
-      if (attachedFile) {
-        responseText = `Based on the attached file **${attachedFile.name}**, here are the key highlights and findings related to your inquiry:
-
-### Summary of Findings
-*   **Context Reference**: Verified under indexing records.
-*   **Key Insight**: The document outlines strategic workflows, stating that direct system integration expands throughput by **35%** while decreasing processing overhead.
-*   **Recommendation**: We should implement the configurations specified in Section 4.
-
-Would you like me to extract more details or compile a table of the core metrics?`
-
-        mockSources = [
-          {
-            fileName: attachedFile.name,
-            page: 1,
-            snippet: `System integrations expand baseline throughput capabilities by roughly 35%, scaling efficiency parameters significantly.`,
-            match: 95
-          },
-          {
-            fileName: attachedFile.name,
-            page: 4,
-            snippet: `Operational guidelines in Section 4 recommend standard configuration scripts to prevent schema mismatch hazards.`,
-            match: 88
-          }
-        ]
-      } else {
-        // General query response
-        if (text.toLowerCase().includes('revenue') || text.toLowerCase().includes('financial') || text.toLowerCase().includes('q4')) {
-          responseText = `According to the **Sample Document.pdf** available in your knowledge base, here is the breakdown of our Q4 financial milestones:
-
-### Highlights
-*   **Revenue Growth**: Total sales climbed to **$48.2M** (up **14% YoY**).
-*   **SaaS Performance**: Subscription revenue reached **$32.5M**, comprising **67%** of the entire mix.
-*   **Margins**: Gross margin expanded to **74.5%** owing to improved cloud cost controls.
-
-Let me know if you would like to run a forecast comparison with Q3.`
-          
-          mockSources = [
-            {
-              fileName: 'Sample Document.pdf',
-              page: 2,
-              snippet: 'Q4 SaaS Revenue stood at $32.5M, a major contributor to our overall 14% year-over-year revenue expansion which reached $48.2M.',
-              match: 94
-            }
-          ]
-        } else {
-          responseText = `I have searched across your **${files.length} indexed documents** and prepared the following answer:
-
-We can confirm that all standard integrations are active. The documents suggest that keeping schema definitions synchronized is critical for preventing runtime faults in production.
-
-### Recommended Next Steps:
-1.  **Audit current index files** on the Document Index page.
-2.  **Attach specific document cards** in this search bar to run deep queries on them.
-3.  **Configure model temperature settings** using the toggle options in the header.
-
-Let me know if you have specific parameters you'd like to inspect!`
-
-          if (files.length > 0) {
-            mockSources = [
-              {
-                fileName: files[0].name,
-                page: 1,
-                snippet: 'All baseline configurations and schema mappings must align with core specifications during deployment phases.',
-                match: 91
-              }
-            ]
-          }
-        }
-      }
-
-      // 4. Simulate a typewriter streaming effect
+    try {
+      const result = await searchDocuments(query, 3)
+      addMessageToActiveChat(result.answer, false, result.sources.map((source) => ({
+        fileName: `Document #${source.index + 1}`,
+        page: source.index + 1,
+        snippet: source.text,
+        match: Math.max(0, Math.min(100, Math.round((1 / (1 + source.distance)) * 100))),
+      })))
+    } catch (error) {
+      const message = error instanceof Error ? error.message : 'Search failed'
+      addMessageToActiveChat(`I couldn’t reach the backend search service. ${message}`, false)
+    } finally {
       setIsAiGenerating(false)
-      
-      // Let's stream it by adding messages
-      let currentLength = 0
-      const words = responseText.split(' ')
-      let streamedResponse = ''
-      
-      // For simplicity in mock state, we can add the complete message, but let's add it with a rapid typing effect or a smooth drop-in animation.
-      // To simulate streaming, let's create a temporary message ID, and update it in context, but since our context has simple push,
-      // let's add the message directly! It's super fast, and we can animate the text entering!
-      addMessageToActiveChat(responseText, false, mockSources.length > 0 ? mockSources : undefined)
-    }, 1800)
+    }
   }
 
   const handleRegenerate = () => {
@@ -160,7 +85,7 @@ Let me know if you have specific parameters you'd like to inspect!`
   }
 
   const handleSuggestionClick = (prompt: string) => {
-    handleSendMessage(prompt)
+    void handleSendMessage(prompt)
   }
 
   return (
